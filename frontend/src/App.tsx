@@ -1,7 +1,7 @@
 import { type Component, Show, onMount } from 'solid-js'
 import { Router, Route, Navigate } from '@solidjs/router'
 import { Layout } from './components/Layout'
-import { Login, Register, Dashboard, Olympiads, OlympiadNew, OlympiadDetail, Venues, VenueNew, Participants, ParticipantNew, ParticipantImport, Grading, Appeals, RoundDetail, ParticipantLogin, ParticipantDashboard } from './pages'
+import { Login, Register, Dashboard, Olympiads, OlympiadNew, OlympiadDetail, Venues, VenueNew, Participants, ParticipantNew, ParticipantImport, Grading, Appeals, RoundDetail, ParticipantLogin, ParticipantDashboard, OnlineTestEditor, OnlineTestResults, ParticipantTest } from './pages'
 import { authStore } from './stores/auth'
 import { participantStore } from './stores/participant'
 import { authApi } from './api'
@@ -73,10 +73,13 @@ const App: Component = () => {
       <Route path="/rounds/:id" component={() => <ProtectedRoute component={RoundDetail} />} />
       <Route path="/grading" component={() => <ProtectedRoute component={Grading} />} />
       <Route path="/appeals" component={() => <ProtectedRoute component={Appeals} />} />
+      <Route path="/online-tests/:roundId/edit" component={() => <ProtectedRoute component={OnlineTestEditor} />} />
+      <Route path="/online-tests/:roundId/results" component={() => <ProtectedRoute component={OnlineTestResults} />} />
 
       {/* Participant routes */}
       <Route path="/participant/login" component={ParticipantLogin} />
       <Route path="/participant" component={() => <ProtectedParticipantRoute component={ParticipantDashboard} />} />
+      <Route path="/participant/test/:roundId" component={() => <ProtectedParticipantRoute component={ParticipantTest} />} />
     </Router>
   )
 }

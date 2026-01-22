@@ -251,4 +251,74 @@ export class ParticipantService {
       orderBy: { createdAt: 'desc' },
     })
   }
+
+  async getOnlineRounds(participantId: string) {
+    // Get participant's olympiad through venue
+    const participant = await this.prisma.participant.findUnique({
+      where: { id: participantId },
+      include: {
+        venue: {
+          include: {
+            olympiad: true,
+          },
+        },
+      },
+    })
+
+    if (!participant) {
+      throw new NotFoundException('Participant not found')
+    }
+
+    // Get all online rounds for the olympiad
+    const rounds = await this.prisma.round.findMany({
+      where: {
+        olympiadId: participant.venue.olympiadId,
+        type: 'ONLINE',
+      },
+      include: {
+        onlineSettings: true,
+        _count: {
+          select: { questions: true },
+        },
+      },
+      orderBy: { startTime: 'asc' },
+    })
+
+    // Check for existing attempts
+    const attempts = await this.prisma.onlineAttempt.findMany({
+      where: {
+        participantId,
+        roundId: { in: rounds.map((r) => r.id) },
+      },
+    })
+
+    const attemptsByRound = new Map(attempts.map((a) => [a.roundId, a]))
+
+    // Return rounds with attempt status
+    return rounds.map((round) => {
+      const attempt = attemptsByRound.get(round.id)
+      const now = new Date()
+      const isActive = now >= round.startTime && (!round.endTime || now <= round.endTime)
+
+      return {
+        id: round.id,
+        name: round.name,
+        startTime: round.startTime,
+        endTime: round.endTime,
+        questionCount: round._count.questions,
+        durationMinutes: round.onlineSettings?.durationMinutes,
+        isActive,
+        attempt: attempt
+          ? {
+              id: attempt.id,
+              status: attempt.status,
+              startedAt: attempt.startedAt,
+              submittedAt: attempt.submittedAt,
+              totalScore: attempt.totalScore,
+              maxPossibleScore: attempt.maxPossibleScore,
+            }
+          : null,
+      }
+    })
+  }
 }

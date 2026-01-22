@@ -17,6 +17,8 @@ processes:
   migrate:
     command: bunx prisma db push
     working_dir: ./backend
+    environment:
+      - DATABASE_URL=postgresql://astroid:astroid@localhost:5432/astroid?schema=public
     depends_on:
       infra:
         condition: process_healthy

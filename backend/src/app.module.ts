@@ -10,6 +10,7 @@ import { ParticipantModule } from './modules/participant'
 import { SubmissionModule } from './modules/submission'
 import { ReviewModule } from './modules/review'
 import { AppealModule } from './modules/appeal'
+import { OnlineTestModule } from './modules/online-test'
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { AppealModule } from './modules/appeal'
     SubmissionModule,
     ReviewModule,
     AppealModule,
+    OnlineTestModule,
   ],
   controllers: [AppController],
   providers: [AppService],

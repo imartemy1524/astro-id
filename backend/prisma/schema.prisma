@@ -29,6 +29,9 @@ model Round {
   updatedAt   DateTime     @updatedAt
   tasks       Task[]
   submissions Submission[]
+  questions   Question[]
+  onlineSettings OnlineRoundSettings?
+  onlineAttempts OnlineAttempt[]
 
   @@index([olympiadId])
 }
@@ -180,4 +183,155 @@ enum AppealStatus {
   UNDER_REVIEW
   ACCEPTED
   REJECTED
+}
+
+// =====================
+// Online Test Models
+// =====================
+
+model OnlineRoundSettings {
+  id              String   @id @default(cuid())
+  roundId         String   @unique
+  round           Round    @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  durationMinutes Int?     // Time limit in minutes (null = no limit)
+  shuffleQuestions Boolean @default(false)
+  shuffleOptions  Boolean  @default(false)
+  showResults     Boolean  @default(false) // Show results to participants after submission
+  resultsPublishedAt DateTime? // When results become visible
+  allowLateSubmit Boolean  @default(false)
+  instructions    String?  // Instructions shown before start
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Question {
+  id          String         @id @default(cuid())
+  roundId     String
+  round       Round          @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  number      Int            // Order within round
+  type        QuestionType
+  content     String         // Question text (supports LaTeX/markdown)
+  imageUrl    String?        // Optional image
+  maxScore    Int            @default(1)
+  explanation String?        // Shown after results published
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  subquestions Subquestion[]
+  options     QuestionOption[]
+  answers     Answer[]
+
+  @@unique([roundId, number])
+  @@index([roundId])
+}
+
+enum QuestionType {
+  TEXT        // Free text answer
+  NUMBER      // Numeric answer
+  SINGLE      // Single choice (radio)
+  MULTIPLE    // Multiple choice (checkbox)
+  MATCHING    // Match pairs
+}
+
+model Subquestion {
+  id          String   @id @default(cuid())
+  questionId  String
+  question    Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  label       String   // e.g., "a)", "b)", "1.1"
+  content     String   // Subquestion text
+  type        QuestionType
+  maxScore    Int      @default(1)
+  correctAnswer String? // For auto-grading (JSON for complex types)
+  tolerance   Float?   // For numeric answers (e.g., ±0.01)
+  options     SubquestionOption[]
+  answers     SubquestionAnswer[]
+
+  @@index([questionId])
+}
+
+model QuestionOption {
+  id         String   @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  label      String   // e.g., "A", "B", "C"
+  content    String   // Option text
+  imageUrl   String?  // Optional image
+  isCorrect  Boolean  @default(false)
+  order      Int      @default(0)
+
+  @@index([questionId])
+}
+
+model SubquestionOption {
+  id            String      @id @default(cuid())
+  subquestionId String
+  subquestion   Subquestion @relation(fields: [subquestionId], references: [id], onDelete: Cascade)
+  label         String
+  content       String
+  isCorrect     Boolean     @default(false)
+  order         Int         @default(0)
+
+  @@index([subquestionId])
+}
+
+model OnlineAttempt {
+  id            String        @id @default(cuid())
+  participantId String
+  roundId       String
+  round         Round         @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  startedAt     DateTime      @default(now())
+  submittedAt   DateTime?
+  status        AttemptStatus @default(IN_PROGRESS)
+  totalScore    Int?          // Calculated after grading
+  maxPossibleScore Int?
+  answers       Answer[]
+  subquestionAnswers SubquestionAnswer[]
+
+  @@unique([participantId, roundId])
+  @@index([participantId])
+  @@index([roundId])
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  GRADED
+  PUBLISHED
+}
+
+model Answer {
+  id          String        @id @default(cuid())
+  attemptId   String
+  attempt     OnlineAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId  String
+  question    Question      @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  value       String?       // Text/number answer or JSON for complex types
+  selectedOptions String[]  // Array of selected option IDs
+  score       Int?          // Assigned score (null if not graded)
+  isCorrect   Boolean?      // For auto-graded questions
+  feedback    String?       // Jury feedback
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId])
+  @@index([questionId])
+}
+
+model SubquestionAnswer {
+  id            String        @id @default(cuid())
+  attemptId     String
+  attempt       OnlineAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  subquestionId String
+  subquestion   Subquestion   @relation(fields: [subquestionId], references: [id], onDelete: Cascade)
+  value         String?
+  selectedOptions String[]
+  score         Int?
+  isCorrect     Boolean?
+  feedback      String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@unique([attemptId, subquestionId])
+  @@index([attemptId])
+  @@index([subquestionId])
 }

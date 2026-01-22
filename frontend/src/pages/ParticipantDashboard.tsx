@@ -1,6 +1,6 @@
 import { type Component, createSignal, onMount, Show, For } from 'solid-js'
-import { useNavigate } from '@solidjs/router'
-import { authApi, type ParticipantResult, type ParticipantAppeal } from '../api'
+import { useNavigate, A } from '@solidjs/router'
+import { authApi, type ParticipantResult, type ParticipantAppeal, type OnlineRound } from '../api'
 import { participantStore } from '../stores/participant'
 
 export const ParticipantDashboard: Component = () => {
@@ -8,6 +8,7 @@ export const ParticipantDashboard: Component = () => {
   const { participant, logout } = participantStore
   const [results, setResults] = createSignal<ParticipantResult[]>([])
   const [appeals, setAppeals] = createSignal<ParticipantAppeal[]>([])
+  const [onlineRounds, setOnlineRounds] = createSignal<OnlineRound[]>([])
   const [loading, setLoading] = createSignal(true)
   const [showAppealModal, setShowAppealModal] = createSignal(false)
   const [selectedSubmission, setSelectedSubmission] = createSignal<string | null>(null)
@@ -16,12 +17,14 @@ export const ParticipantDashboard: Component = () => {
 
   onMount(async () => {
     try {
-      const [resultsData, appealsData] = await Promise.all([
+      const [resultsData, appealsData, roundsData] = await Promise.all([
         authApi.getParticipantResults(),
         authApi.getParticipantAppeals(),
+        authApi.getOnlineRounds(),
       ])
       setResults(resultsData)
       setAppeals(appealsData)
+      setOnlineRounds(roundsData)
     } catch (err) {
       console.error('Failed to load data:', err)
     } finally {
@@ -127,6 +130,73 @@ export const ParticipantDashboard: Component = () => {
 
         <Show when={!loading()}>
           <div class="grid gap-8">
+            {/* Online Tests Section */}
+            <Show when={onlineRounds().length > 0}>
+              <section>
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Online Tests</h2>
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <For each={onlineRounds()}>
+                    {(round) => (
+                      <div class="bg-white rounded-lg shadow p-4">
+                        <div class="flex justify-between items-start mb-2">
+                          <h3 class="font-medium text-gray-900">{round.name}</h3>
+                          <Show when={round.isActive && !round.attempt}>
+                            <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">
+                              Available
+                            </span>
+                          </Show>
+                          <Show when={round.attempt?.status === 'IN_PROGRESS'}>
+                            <span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">
+                              In Progress
+                            </span>
+                          </Show>
+                          <Show when={round.attempt?.status === 'SUBMITTED' || round.attempt?.status === 'GRADED'}>
+                            <span class="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">
+                              Submitted
+                            </span>
+                          </Show>
+                          <Show when={!round.isActive && !round.attempt}>
+                            <span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-600">
+                              {new Date() < new Date(round.startTime) ? 'Upcoming' : 'Closed'}
+                            </span>
+                          </Show>
+                        </div>
+                        <p class="text-sm text-gray-500 mb-3">
+                          {round.questionCount} questions
+                          {round.durationMinutes ? ` · ${round.durationMinutes} min` : ''}
+                        </p>
+                        <p class="text-xs text-gray-400 mb-3">
+                          {new Date(round.startTime).toLocaleString()}
+                          {round.endTime && ` - ${new Date(round.endTime).toLocaleString()}`}
+                        </p>
+                        <Show when={round.attempt && round.attempt.totalScore !== null}>
+                          <p class="text-sm font-semibold text-indigo-600 mb-3">
+                            Score: {round.attempt.totalScore} / {round.attempt.maxPossibleScore}
+                          </p>
+                        </Show>
+                        <Show when={round.isActive || round.attempt?.status === 'IN_PROGRESS'}>
+                          <A
+                            href={`/participant/test/${round.id}`}
+                            class="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-medium"
+                          >
+                            {round.attempt?.status === 'IN_PROGRESS' ? 'Continue Test' : 'Start Test'}
+                          </A>
+                        </Show>
+                        <Show when={round.attempt?.status === 'SUBMITTED' || round.attempt?.status === 'GRADED'}>
+                          <A
+                            href={`/participant/test/${round.id}`}
+                            class="block w-full text-center bg-gray-200 hover:bg-gray-300 text-gray-700 py-2 rounded-lg text-sm font-medium"
+                          >
+                            View Results
+                          </A>
+                        </Show>
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </section>
+            </Show>
+
             {/* Results Section */}
             <section>
               <h2 class="text-lg font-semibold text-gray-900 mb-4">My Results</h2>

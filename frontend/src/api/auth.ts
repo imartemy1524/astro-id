@@ -92,6 +92,24 @@ export interface ParticipantAppeal {
   }
 }
 
+export interface OnlineRound {
+  id: string
+  name: string
+  startTime: string
+  endTime: string | null
+  questionCount: number
+  durationMinutes: number | null
+  isActive: boolean
+  attempt: {
+    id: string
+    status: 'IN_PROGRESS' | 'SUBMITTED' | 'GRADED' | 'PUBLISHED'
+    startedAt: string
+    submittedAt: string | null
+    totalScore: number | null
+    maxPossibleScore: number
+  } | null
+}
+
 export const authApi = {
   login: (data: LoginRequest) => api.post<AuthResponse>('/auth/login', data),
   register: (data: RegisterRequest) => api.post<AuthResponse>('/auth/register', data),
@@ -108,4 +126,6 @@ export const authApi = {
     api.participantGet<ParticipantAppeal[]>('/participants/me/appeals'),
   createAppeal: (data: { submissionId: string; reason: string }) =>
     api.participantPost<ParticipantAppeal>('/appeals', data),
+  getOnlineRounds: () =>
+    api.participantGet<OnlineRound[]>('/participants/me/online-rounds'),
 }

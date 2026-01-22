@@ -1,6 +1,6 @@
 import { type Component, createResource, createSignal, Show, For } from 'solid-js'
 import { useParams, A } from '@solidjs/router'
-import { olympiadsApi, type Task } from '../api'
+import { olympiadsApi } from '../api'
 import { authStore } from '../stores/auth'
 
 export const RoundDetail: Component = () => {
@@ -60,12 +60,24 @@ export const RoundDetail: Component = () => {
                   <h1 class="text-2xl font-bold text-gray-900">{data().name}</h1>
                   <p class="text-gray-500">
                     {new Date(data().startTime).toLocaleString()}
-                    {data().endTime && ` - ${new Date(data().endTime).toLocaleString()}`}
+                    <Show when={data().endTime}>
+                      {(endTime) => ` - ${new Date(endTime()).toLocaleString()}`}
+                    </Show>
                   </p>
                 </div>
-                <span class={`px-3 py-1 text-sm rounded-full ${data().type === 'WRITTEN' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'}`}>
-                  {data().type}
-                </span>
+                <div class="flex items-center gap-3">
+                  <span class={`px-3 py-1 text-sm rounded-full ${data().type === 'WRITTEN' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'}`}>
+                    {data().type}
+                  </span>
+                  <Show when={data().type === 'ONLINE'}>
+                    <A
+                      href={`/online-tests/${params.id}/edit`}
+                      class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm"
+                    >
+                      Edit Online Test
+                    </A>
+                  </Show>
+                </div>
               </div>
             </div>
 

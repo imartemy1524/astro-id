@@ -43,6 +43,12 @@ export class ParticipantController {
     return this.participantService.getAppeals(participantId)
   }
 
+  @Get('me/online-rounds')
+  @UseGuards(JwtParticipantGuard)
+  getMyOnlineRounds(@CurrentUser('id') participantId: string) {
+    return this.participantService.getOnlineRounds(participantId)
+  }
+
   @Get(':id')
   @UseGuards(JwtAuthGuard)
   findOne(@Param('id') id: string) {
