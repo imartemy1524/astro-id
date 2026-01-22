@@ -1,0 +1,16 @@
+{
+  "name": "astro-id",
+  "private": true,
+  "scripts": {
+    "dev": "process-compose up",
+    "dev:frontend": "cd frontend && bun run dev",
+    "dev:backend": "cd backend && bun run start:dev",
+    "build": "bun run build:frontend && bun run build:backend",
+    "build:frontend": "cd frontend && bun run build",
+    "build:backend": "cd backend && bun run build",
+    "infra:up": "docker compose up -d postgres redis minio",
+    "infra:down": "docker compose down",
+    "db:migrate": "cd backend && bunx prisma migrate dev",
+    "db:studio": "cd backend && bunx prisma studio"
+  }
+}

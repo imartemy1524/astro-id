@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Olympiad {
+  id        String   @id @default(cuid())
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  rounds    Round[]
+  venues    Venue[]
+}
+
+model Round {
+  id          String       @id @default(cuid())
+  olympiadId  String
+  olympiad    Olympiad     @relation(fields: [olympiadId], references: [id], onDelete: Cascade)
+  name        String
+  type        RoundType
+  startTime   DateTime
+  endTime     DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  tasks       Task[]
+  submissions Submission[]
+
+  @@index([olympiadId])
+}
+
+enum RoundType {
+  WRITTEN
+  ONLINE
+}
+
+model Venue {
+  id           String        @id @default(cuid())
+  olympiadId   String
+  olympiad     Olympiad      @relation(fields: [olympiadId], references: [id], onDelete: Cascade)
+  name         String
+  address      String?
+  timezone     String        @default("Europe/Kiev")
+  organizerId  String
+  organizer    User          @relation(fields: [organizerId], references: [id])
+  participants Participant[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([olympiadId])
+  @@index([organizerId])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         UserRole
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  venues       Venue[]
+  reviews      Review[]
+}
+
+enum UserRole {
+  ADMIN
+  ORGANIZER
+  JURY
+}
+
+model Participant {
+  id           String       @id @default(cuid())
+  venueId      String
+  venue        Venue        @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  firstName    String
+  lastName     String
+  middleName   String?
+  grade        Int
+  school       String?
+  login        String       @unique
+  passwordHash String
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  submissions  Submission[]
+  appeals      Appeal[]
+
+  @@index([venueId])
+}
+
+model Task {
+  id          String       @id @default(cuid())
+  roundId     String
+  round       Round        @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  number      Int
+  title       String?
+  maxScore    Int
+  criteria    Json?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  submissions Submission[]
+
+  @@unique([roundId, number])
+  @@index([roundId])
+}
+
+model Submission {
+  id            String           @id @default(cuid())
+  participantId String
+  participant   Participant      @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  taskId        String
+  task          Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  roundId       String
+  round         Round            @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  fileUrl       String?
+  pageCount     Int?
+  status        SubmissionStatus @default(PENDING)
+  finalScore    Int?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  reviews       Review[]
+  appeals       Appeal[]
+
+  @@unique([participantId, taskId])
+  @@index([participantId])
+  @@index([taskId])
+  @@index([roundId])
+}
+
+enum SubmissionStatus {
+  PENDING
+  UNDER_REVIEW
+  REVIEWED
+  APPEALED
+  FINALIZED
+}
+
+model Review {
+  id            String     @id @default(cuid())
+  submissionId  String
+  submission    Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  juryId        String
+  jury          User       @relation(fields: [juryId], references: [id])
+  score         Int
+  comment       String?
+  isArbitration Boolean    @default(false)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@unique([submissionId, juryId])
+  @@index([submissionId])
+  @@index([juryId])
+}
+
+model Appeal {
+  id            String       @id @default(cuid())
+  submissionId  String
+  submission    Submission   @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  participantId String
+  participant   Participant  @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  reason        String
+  status        AppealStatus @default(PENDING)
+  resolution    String?
+  scoreBefore   Int?
+  scoreAfter    Int?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([submissionId])
+  @@index([participantId])
+}
+
+enum AppealStatus {
+  PENDING
+  UNDER_REVIEW
+  ACCEPTED
+  REJECTED
+}

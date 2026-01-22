@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bun install:*)",
+      "Bash(bun add:*)",
+      "Bash(cat:*)",
+      "Bash(bunx prisma init:*)",
+      "Bash(bun run build:*)"
+    ]
+  }
+}

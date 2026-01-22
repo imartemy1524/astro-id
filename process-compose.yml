@@ -1,0 +1,45 @@
+version: "0.5"
+
+log_level: info
+log_location: .logs
+
+processes:
+  infra:
+    command: docker compose up postgres redis minio
+    readiness_probe:
+      exec:
+        command: docker compose exec -T postgres pg_isready -U astroid
+      initial_delay_seconds: 2
+      period_seconds: 3
+      timeout_seconds: 5
+      failure_threshold: 10
+
+  migrate:
+    command: bunx prisma db push
+    working_dir: ./backend
+    depends_on:
+      infra:
+        condition: process_healthy
+    availability:
+      restart: "no"
+
+  backend:
+    command: bun run start:dev
+    working_dir: ./backend
+    depends_on:
+      migrate:
+        condition: process_completed_successfully
+    readiness_probe:
+      http_get:
+        host: localhost
+        port: 3000
+        path: /api
+      initial_delay_seconds: 3
+      period_seconds: 5
+
+  frontend:
+    command: bun run dev
+    working_dir: ./frontend
+    depends_on:
+      backend:
+        condition: process_healthy
