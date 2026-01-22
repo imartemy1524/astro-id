@@ -29,7 +29,17 @@ export class ParticipantService {
         login,
         passwordHash,
       },
-      include: {
+      select: {
+        id: true,
+        venueId: true,
+        firstName: true,
+        lastName: true,
+        middleName: true,
+        grade: true,
+        school: true,
+        login: true,
+        createdAt: true,
+        updatedAt: true,
         venue: { select: { id: true, name: true } },
       },
     })
@@ -76,7 +86,17 @@ export class ParticipantService {
         ...(venueId && { venueId }),
         ...(olympiadId && { venue: { olympiadId } }),
       },
-      include: {
+      select: {
+        id: true,
+        venueId: true,
+        firstName: true,
+        lastName: true,
+        middleName: true,
+        grade: true,
+        school: true,
+        login: true,
+        createdAt: true,
+        updatedAt: true,
         venue: { select: { id: true, name: true, olympiadId: true } },
         _count: { select: { submissions: true } },
       },
@@ -87,7 +107,17 @@ export class ParticipantService {
   async findOne(id: string) {
     const participant = await this.prisma.participant.findUnique({
       where: { id },
-      include: {
+      select: {
+        id: true,
+        venueId: true,
+        firstName: true,
+        lastName: true,
+        middleName: true,
+        grade: true,
+        school: true,
+        login: true,
+        createdAt: true,
+        updatedAt: true,
         venue: {
           include: {
             olympiad: { select: { id: true, name: true } },
@@ -115,7 +145,15 @@ export class ParticipantService {
 
   async remove(id: string) {
     await this.findOne(id)
-    return this.prisma.participant.delete({ where: { id } })
+    return this.prisma.participant.delete({
+      where: { id },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        login: true,
+      },
+    })
   }
 
   async resetPassword(id: string) {
