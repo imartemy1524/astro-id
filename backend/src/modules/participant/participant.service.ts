@@ -183,4 +183,72 @@ export class ParticipantService {
 
     return participants
   }
+
+  async getResults(participantId: string) {
+    const submissions = await this.prisma.submission.findMany({
+      where: { participantId },
+      include: {
+        task: {
+          select: {
+            id: true,
+            number: true,
+            title: true,
+            maxScore: true,
+          },
+        },
+        round: {
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            olympiad: { select: { id: true, name: true } },
+          },
+        },
+        reviews: {
+          select: {
+            id: true,
+            score: true,
+            comment: true,
+            isArbitration: true,
+            createdAt: true,
+          },
+        },
+      },
+      orderBy: [
+        { round: { startTime: 'asc' } },
+        { task: { number: 'asc' } },
+      ],
+    })
+
+    return submissions.map((sub) => ({
+      id: sub.id,
+      task: sub.task,
+      round: sub.round,
+      status: sub.status,
+      finalScore: sub.finalScore,
+      reviewCount: sub.reviews.length,
+      averageScore:
+        sub.reviews.length > 0
+          ? sub.reviews.reduce((sum, r) => sum + r.score, 0) / sub.reviews.length
+          : null,
+    }))
+  }
+
+  async getAppeals(participantId: string) {
+    return this.prisma.appeal.findMany({
+      where: {
+        submission: { participantId },
+      },
+      include: {
+        submission: {
+          select: {
+            id: true,
+            task: { select: { id: true, number: true, title: true } },
+            round: { select: { id: true, name: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    })
+  }
 }

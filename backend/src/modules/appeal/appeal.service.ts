@@ -151,4 +151,12 @@ export class AppealService {
       orderBy: { createdAt: 'desc' },
     })
   }
+
+  async verifySubmissionOwnership(submissionId: string, participantId: string): Promise<boolean> {
+    const submission = await this.prisma.submission.findUnique({
+      where: { id: submissionId },
+      select: { participantId: true },
+    })
+    return submission?.participantId === participantId
+  }
 }

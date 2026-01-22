@@ -2,6 +2,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
 
 interface RequestOptions extends RequestInit {
   params?: Record<string, string | undefined>
+  useParticipantToken?: boolean
 }
 
 class ApiClient {
@@ -15,8 +16,12 @@ class ApiClient {
     return localStorage.getItem('token')
   }
 
+  private getParticipantToken(): string | null {
+    return localStorage.getItem('participantToken')
+  }
+
   private async request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-    const { params, ...fetchOptions } = options
+    const { params, useParticipantToken, ...fetchOptions } = options
 
     let url = `${this.baseUrl}${endpoint}`
     if (params) {
@@ -29,7 +34,7 @@ class ApiClient {
       }
     }
 
-    const token = this.getToken()
+    const token = useParticipantToken ? this.getParticipantToken() : this.getToken()
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       ...(fetchOptions.headers as Record<string, string>),
@@ -72,6 +77,19 @@ class ApiClient {
 
   async delete<T>(endpoint: string): Promise<T> {
     return this.request<T>(endpoint, { method: 'DELETE' })
+  }
+
+  // Participant-specific methods
+  async participantGet<T>(endpoint: string, params?: Record<string, string | undefined>): Promise<T> {
+    return this.request<T>(endpoint, { method: 'GET', params, useParticipantToken: true })
+  }
+
+  async participantPost<T>(endpoint: string, data?: unknown): Promise<T> {
+    return this.request<T>(endpoint, {
+      method: 'POST',
+      body: data ? JSON.stringify(data) : undefined,
+      useParticipantToken: true,
+    })
   }
 }
 

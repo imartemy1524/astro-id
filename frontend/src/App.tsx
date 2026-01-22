@@ -1,8 +1,9 @@
 import { type Component, Show, onMount } from 'solid-js'
 import { Router, Route, Navigate } from '@solidjs/router'
 import { Layout } from './components/Layout'
-import { Login, Register, Dashboard, Olympiads, OlympiadNew, OlympiadDetail, Venues, VenueNew, Participants, ParticipantNew, ParticipantImport, Grading, Appeals, RoundDetail } from './pages'
+import { Login, Register, Dashboard, Olympiads, OlympiadNew, OlympiadDetail, Venues, VenueNew, Participants, ParticipantNew, ParticipantImport, Grading, Appeals, RoundDetail, ParticipantLogin, ParticipantDashboard } from './pages'
 import { authStore } from './stores/auth'
+import { participantStore } from './stores/participant'
 import { authApi } from './api'
 
 const ProtectedRoute: Component<{ component: Component }> = (props) => {
@@ -17,10 +18,21 @@ const ProtectedRoute: Component<{ component: Component }> = (props) => {
   )
 }
 
+const ProtectedParticipantRoute: Component<{ component: Component }> = (props) => {
+  const { isAuthenticated } = participantStore
+
+  return (
+    <Show when={isAuthenticated()} fallback={<Navigate href="/participant/login" />}>
+      <props.component />
+    </Show>
+  )
+}
+
 const App: Component = () => {
   const { token, setUser, logout } = authStore
 
   onMount(async () => {
+    // Check staff auth
     if (token()) {
       try {
         const profile = await authApi.getProfile()
@@ -29,10 +41,22 @@ const App: Component = () => {
         logout()
       }
     }
+
+    // Check participant auth
+    const participantToken = participantStore.token()
+    if (participantToken) {
+      try {
+        const profile = await authApi.getParticipantProfile()
+        participantStore.setParticipant(profile)
+      } catch {
+        participantStore.logout()
+      }
+    }
   })
 
   return (
     <Router>
+      {/* Staff routes */}
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/" component={() => <ProtectedRoute component={Dashboard} />} />
@@ -49,6 +73,10 @@ const App: Component = () => {
       <Route path="/rounds/:id" component={() => <ProtectedRoute component={RoundDetail} />} />
       <Route path="/grading" component={() => <ProtectedRoute component={Grading} />} />
       <Route path="/appeals" component={() => <ProtectedRoute component={Appeals} />} />
+
+      {/* Participant routes */}
+      <Route path="/participant/login" component={ParticipantLogin} />
+      <Route path="/participant" component={() => <ProtectedParticipantRoute component={ParticipantDashboard} />} />
     </Router>
   )
 }

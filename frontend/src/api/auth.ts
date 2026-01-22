@@ -31,8 +31,81 @@ export interface UserProfile {
   createdAt: string
 }
 
+export interface ParticipantLoginRequest {
+  login: string
+  password: string
+}
+
+export interface ParticipantAuthResponse {
+  accessToken: string
+  participant: {
+    id: string
+    login: string
+    firstName: string
+    lastName: string
+    venue: {
+      id: string
+      name: string
+      olympiadId: string
+      olympiad: { id: string; name: string }
+    }
+  }
+}
+
+export interface ParticipantProfile {
+  id: string
+  login: string
+  firstName: string
+  lastName: string
+  middleName: string | null
+  grade: number
+  school: string
+  venue: {
+    id: string
+    name: string
+    olympiad: { id: string; name: string }
+  }
+}
+
+export interface ParticipantResult {
+  id: string
+  task: { id: string; number: number; title: string; maxScore: number }
+  round: { id: string; name: string; type: string; olympiad: { id: string; name: string } }
+  status: string
+  finalScore: number | null
+  reviewCount: number
+  averageScore: number | null
+}
+
+export interface ParticipantAppeal {
+  id: string
+  reason: string
+  status: string
+  resolution: string | null
+  scoreBefore: number | null
+  scoreAfter: number | null
+  createdAt: string
+  submission: {
+    id: string
+    task: { id: string; number: number; title: string }
+    round: { id: string; name: string }
+  }
+}
+
 export const authApi = {
   login: (data: LoginRequest) => api.post<AuthResponse>('/auth/login', data),
   register: (data: RegisterRequest) => api.post<AuthResponse>('/auth/register', data),
   getProfile: () => api.get<UserProfile>('/auth/profile'),
+
+  // Participant methods (use participant token)
+  participantLogin: (data: ParticipantLoginRequest) =>
+    api.post<ParticipantAuthResponse>('/auth/participant/login', data),
+  getParticipantProfile: () =>
+    api.participantGet<ParticipantProfile>('/auth/participant/profile'),
+  getParticipantResults: () =>
+    api.participantGet<ParticipantResult[]>('/participants/me/results'),
+  getParticipantAppeals: () =>
+    api.participantGet<ParticipantAppeal[]>('/participants/me/appeals'),
+  createAppeal: (data: { submissionId: string; reason: string }) =>
+    api.participantPost<ParticipantAppeal>('/appeals', data),
 }

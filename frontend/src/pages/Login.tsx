@@ -79,6 +79,13 @@ export const Login: Component = () => {
             Create one
           </A>
         </p>
+
+        <p class="mt-2 text-center text-sm text-gray-500">
+          Participant?{' '}
+          <A href="/participant/login" class="text-indigo-600 hover:text-indigo-700 font-medium">
+            Participant Login
+          </A>
+        </p>
       </div>
     </div>
   )
