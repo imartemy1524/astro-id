@@ -1,7 +1,7 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
 
 interface RequestOptions extends RequestInit {
-  params?: Record<string, string>
+  params?: Record<string, string | undefined>
 }
 
 class ApiClient {
@@ -11,31 +11,48 @@ class ApiClient {
     this.baseUrl = baseUrl
   }
 
+  private getToken(): string | null {
+    return localStorage.getItem('token')
+  }
+
   private async request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
     const { params, ...fetchOptions } = options
 
     let url = `${this.baseUrl}${endpoint}`
     if (params) {
-      const searchParams = new URLSearchParams(params)
-      url += `?${searchParams.toString()}`
+      const filteredParams = Object.entries(params)
+        .filter(([, v]) => v !== undefined)
+        .map(([k, v]) => [k, v as string])
+      if (filteredParams.length > 0) {
+        const searchParams = new URLSearchParams(filteredParams)
+        url += `?${searchParams.toString()}`
+      }
+    }
+
+    const token = this.getToken()
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...(fetchOptions.headers as Record<string, string>),
+    }
+
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`
     }
 
     const response = await fetch(url, {
       ...fetchOptions,
-      headers: {
-        'Content-Type': 'application/json',
-        ...fetchOptions.headers,
-      },
+      headers,
     })
 
     if (!response.ok) {
-      throw new Error(`API Error: ${response.status} ${response.statusText}`)
+      const error = await response.json().catch(() => ({ message: response.statusText }))
+      throw new Error(error.message || `API Error: ${response.status}`)
     }
 
     return response.json()
   }
 
-  async get<T>(endpoint: string, params?: Record<string, string>): Promise<T> {
+  async get<T>(endpoint: string, params?: Record<string, string | undefined>): Promise<T> {
     return this.request<T>(endpoint, { method: 'GET', params })
   }
 

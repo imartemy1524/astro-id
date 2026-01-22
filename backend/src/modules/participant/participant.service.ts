@@ -1,0 +1,148 @@
+import { Injectable, NotFoundException } from '@nestjs/common'
+import { PrismaService } from '../../prisma'
+import { CreateParticipantDto, BulkImportDto } from './dto'
+import * as bcrypt from 'bcrypt'
+import { randomBytes } from 'crypto'
+
+@Injectable()
+export class ParticipantService {
+  constructor(private prisma: PrismaService) {}
+
+  private generateCredentials() {
+    const login = `p${Date.now().toString(36)}${randomBytes(3).toString('hex')}`
+    const password = randomBytes(4).toString('hex')
+    return { login, password }
+  }
+
+  async create(dto: CreateParticipantDto) {
+    const { login, password } = this.generateCredentials()
+    const passwordHash = await bcrypt.hash(password, 10)
+
+    const participant = await this.prisma.participant.create({
+      data: {
+        venueId: dto.venueId,
+        firstName: dto.firstName,
+        lastName: dto.lastName,
+        middleName: dto.middleName,
+        grade: dto.grade,
+        school: dto.school,
+        login,
+        passwordHash,
+      },
+      include: {
+        venue: { select: { id: true, name: true } },
+      },
+    })
+
+    return { ...participant, generatedPassword: password }
+  }
+
+  async bulkImport(dto: BulkImportDto) {
+    const results = await Promise.all(
+      dto.participants.map(async (p) => {
+        const { login, password } = this.generateCredentials()
+        const passwordHash = await bcrypt.hash(password, 10)
+
+        const participant = await this.prisma.participant.create({
+          data: {
+            venueId: dto.venueId,
+            firstName: p.firstName,
+            lastName: p.lastName,
+            middleName: p.middleName,
+            grade: p.grade,
+            school: p.school,
+            login,
+            passwordHash,
+          },
+        })
+
+        return {
+          id: participant.id,
+          firstName: participant.firstName,
+          lastName: participant.lastName,
+          grade: participant.grade,
+          login,
+          password,
+        }
+      }),
+    )
+
+    return { imported: results.length, credentials: results }
+  }
+
+  async findAll(venueId?: string, olympiadId?: string) {
+    return this.prisma.participant.findMany({
+      where: {
+        ...(venueId && { venueId }),
+        ...(olympiadId && { venue: { olympiadId } }),
+      },
+      include: {
+        venue: { select: { id: true, name: true, olympiadId: true } },
+        _count: { select: { submissions: true } },
+      },
+      orderBy: [{ grade: 'asc' }, { lastName: 'asc' }],
+    })
+  }
+
+  async findOne(id: string) {
+    const participant = await this.prisma.participant.findUnique({
+      where: { id },
+      include: {
+        venue: {
+          include: {
+            olympiad: { select: { id: true, name: true } },
+          },
+        },
+        submissions: {
+          include: {
+            task: true,
+            reviews: {
+              include: {
+                jury: { select: { id: true, firstName: true, lastName: true } },
+              },
+            },
+          },
+        },
+      },
+    })
+
+    if (!participant) {
+      throw new NotFoundException('Participant not found')
+    }
+
+    return participant
+  }
+
+  async remove(id: string) {
+    await this.findOne(id)
+    return this.prisma.participant.delete({ where: { id } })
+  }
+
+  async resetPassword(id: string) {
+    await this.findOne(id)
+    const password = randomBytes(4).toString('hex')
+    const passwordHash = await bcrypt.hash(password, 10)
+
+    await this.prisma.participant.update({
+      where: { id },
+      data: { passwordHash },
+    })
+
+    return { password }
+  }
+
+  async getCredentialsSheet(venueId: string) {
+    const participants = await this.prisma.participant.findMany({
+      where: { venueId },
+      select: {
+        firstName: true,
+        lastName: true,
+        grade: true,
+        login: true,
+      },
+      orderBy: [{ grade: 'asc' }, { lastName: 'asc' }],
+    })
+
+    return participants
+  }
+}

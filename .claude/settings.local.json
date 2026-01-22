@@ -5,7 +5,13 @@
       "Bash(bun add:*)",
       "Bash(cat:*)",
       "Bash(bunx prisma init:*)",
-      "Bash(bun run build:*)"
+      "Bash(bun run build:*)",
+      "Bash(bunx tsc:*)",
+      "Bash(bunx vite build:*)",
+      "Bash(timeout 5 bun run dev:*)",
+      "Bash(bun run:*)",
+      "Bash(curl:*)",
+      "Bash(TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbWtvcHNrdTEwMDAwY2J0N2cwbHFjanpsIiwiZW1haWwiOiJhZG1pbkBhc3Ryb2lkLmxvY2FsIiwicm9sZSI6IkFETUlOIiwiaWF0IjoxNzY5MDQyMzYzLCJleHAiOjE3Njk2NDcxNjN9.rPFRyMdeaTEo1LvhtXGXiT4YSVctePRX08mEt9WHAcU\")"
     ]
   }
 }

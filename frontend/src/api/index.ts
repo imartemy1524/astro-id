@@ -1,1 +1,8 @@
 export { api } from './client'
+export { authApi } from './auth'
+export { olympiadsApi } from './olympiads'
+export { venuesApi } from './venues'
+export { participantsApi, type BulkImportResponse } from './participants'
+export { submissionsApi } from './submissions'
+export { reviewsApi } from './reviews'
+export { appealsApi } from './appeals'
